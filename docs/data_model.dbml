@@ -1,0 +1,52 @@
+Table entity_type {
+  entity_type_id smallint [pk, increment]
+  entity_type_name varchar(32) [unique, not null, note: "ip, alias, wallet, domain, handle, email"]
+}
+
+Table entity {
+  entity_id bigint [pk, increment]
+  entity_type_id smallint [not null, ref: > entity_type.entity_type_id]
+  entity_name varchar(255) [not null]
+  first_seen_at timestamptz
+  last_seen_at timestamptz
+
+  indexes {
+    (entity_type_id, entity_name) [unique, name: "uq_entity_type_name"]
+    entity_name [name: "idx_entity_name"]
+  }
+}
+
+Table investigation_case {
+  case_id bigint [pk, increment]
+  case_code varchar(32) [unique, not null, note: "External ID such as C-109"]
+  title varchar(255)
+  status varchar(32) [not null, default: "open"]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table reliability_type {
+  reliability_type_id smallint [pk, increment]
+  reliability_code varchar(16) [unique, not null, note: "e.g. high, medium, low, unverified or NATO Admiralty codes A-F"]
+  reliability_name varchar(64) [not null]
+  sort_order smallint [not null, default: 0, note: "Allows deterministic ordering from lowest to highest reliability"]
+  description text
+}
+
+Table finding {
+  finding_id bigint [pk, increment]
+  finding_code varchar(32) [unique, not null, note: "External ID such as F-10327"]
+  case_id bigint [not null, ref: > investigation_case.case_id]
+  entity_id bigint [not null, ref: > entity.entity_id]
+  reliability_type_id smallint [not null, ref: > reliability_type.reliability_type_id]
+  source_url varchar(2048) [not null]
+  observed_at timestamptz [not null]
+  notes text
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    case_id [name: "idx_finding_case_id"]
+    entity_id [name: "idx_finding_entity_id"]
+    reliability_type_id [name: "idx_finding_reliability_type_id"]
+    observed_at [name: "idx_finding_observed_at"]
+  }
+}
