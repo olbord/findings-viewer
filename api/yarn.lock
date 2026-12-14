@@ -247,6 +247,73 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fastify/rate-limit@npm:^11.3.0":
+  version: 11.3.0
+  resolution: "@fastify/rate-limit@npm:11.3.0"
+  dependencies:
+    "@lukeed/ms": "npm:^2.0.2"
+    fastify-plugin: "npm:^6.0.0"
+    ip-address: "npm:^10.2.0"
+    toad-cache: "npm:^3.7.0"
+  checksum: 10c0/272266290a8816a57faa799f77c81bd2d9dcc141ca703140194fa574cb86dec935adeae67edb29d7f3cfe88e3a95c025ffd710e9703391eadfa9938e784bfb6d
+  languageName: node
+  linkType: hard
+
+"@hono/node-server@npm:^1.19.9 || ^2.1.3":
+  version: 2.1.11
+  resolution: "@hono/node-server@npm:2.1.11"
+  peerDependencies:
+    hono: ^4 || ^5.0.0-0
+  checksum: 10c0/a9c1f543eb2fefe071192114f1c5ba7deb40235a80524b4c4622c00cb862eefc3453af8e6609bdd18fd715ba594b2afb21b4c357edf238db014298b89922baf1
+  languageName: node
+  linkType: hard
+
+"@lukeed/ms@npm:^2.0.2":
+  version: 2.0.2
+  resolution: "@lukeed/ms@npm:2.0.2"
+  checksum: 10c0/843b922717313bcde4943f478145d8bc13115b9b91d83bbaed53739b5644122984412310aed574792f4e6b492f2cbda178175f601856d310f67e14834c3f17a0
+  languageName: node
+  linkType: hard
+
+"@modelcontextprotocol/core@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@modelcontextprotocol/core@npm:2.5.0"
+  dependencies:
+    zod: "npm:^4.2.0"
+  checksum: 10c0/2e1d9c5c65918bbc5cab4dfdcd428c20554b55f058aff4bb1f427884fe862c8a37ea0bef7d480816a121413cb2c51eb1f6f5ec5cc721e5a76a035164020c24c0
+  languageName: node
+  linkType: hard
+
+"@modelcontextprotocol/node@npm:^2.1.2":
+  version: 2.1.2
+  resolution: "@modelcontextprotocol/node@npm:2.1.2"
+  dependencies:
+    "@hono/node-server": "npm:^1.19.9 || ^2.1.3"
+    hono: "npm:^4.11.4"
+  peerDependencies:
+    "@modelcontextprotocol/server": ^2.4.0
+  checksum: 10c0/0aebe06454b9e583658f702fd1c8af4eddb91f91a7b5dd7b7ffdbe19d0b8503400e2cbcf8b6511c14767fde5ffcfc73154921c52644269b5e4eb41d600be2594
+  languageName: node
+  linkType: hard
+
+"@modelcontextprotocol/server@npm:^2.5.0":
+  version: 2.5.0
+  resolution: "@modelcontextprotocol/server@npm:2.5.0"
+  dependencies:
+    "@modelcontextprotocol/core": "npm:2.5.0"
+    "@opentelemetry/api": "npm:~1.9.0"
+    zod: "npm:^4.2.0"
+  checksum: 10c0/0ed78cd52fb8b7dae03a17084901dbb9bdcebf34e705eb4df87cc7e48e06cf3d84bb984201fcadf633c24021bc8a9594acb580cf2c18035558a1db96460f8bbd
+  languageName: node
+  linkType: hard
+
+"@opentelemetry/api@npm:~1.9.0":
+  version: 1.9.1
+  resolution: "@opentelemetry/api@npm:1.9.1"
+  checksum: 10c0/c608485fc8b5a91e1f7e05e843b45b509307456b31cd2ad365933d90813e40ebfedf179f1451c762037e82d7c76aa8500e95d2da3609f640a1206cde5322cd14
+  languageName: node
+  linkType: hard
+
 "@pinojs/redact@npm:^0.4.0":
   version: 0.4.0
   resolution: "@pinojs/redact@npm:0.4.0"
@@ -467,6 +534,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "api@workspace:."
   dependencies:
+    "@fastify/rate-limit": "npm:^11.3.0"
+    "@modelcontextprotocol/node": "npm:^2.1.2"
+    "@modelcontextprotocol/server": "npm:^2.5.0"
     "@types/node": "npm:22"
     "@types/pg": "npm:^8.23.1"
     fastify: "npm:^5.12.9"
@@ -663,6 +733,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fastify-plugin@npm:^6.0.0":
+  version: 6.0.1
+  resolution: "fastify-plugin@npm:6.0.1"
+  checksum: 10c0/01bae91a7b8283232ff16cf7cad24dfe2d4bea9dc0b44a7eecc3f649bfe8ca0479ddabaf2a24690d90dbc5c118bec19c884b44ba2f34be80b72c4413d6f8b1df
+  languageName: node
+  linkType: hard
+
 "fastify-type-provider-zod@npm:^7.0.0":
   version: 7.0.0
   resolution: "fastify-type-provider-zod@npm:7.0.0"
@@ -755,6 +832,20 @@ __metadata:
   version: 4.2.12
   resolution: "graceful-fs@npm:4.2.12"
   checksum: 10c0/a4e2ccd9fe7ed384ed0d466363028978c1b1537f0719db826dfa6a850abd8fc418596f14d9a9609f830ba8137df3da1acc1132a6afd635d8633fbe53530c3e6d
+  languageName: node
+  linkType: hard
+
+"hono@npm:^4.11.4":
+  version: 4.13.26
+  resolution: "hono@npm:4.13.26"
+  checksum: 10c0/e9487f67d6d6f38561399ada36e804f6d35855f59adbf8aebe0621834da9769768959fbcbc2b948427e07647d3f0cc5d1eb62be173c7b6ff687bc295721f007d
+  languageName: node
+  linkType: hard
+
+"ip-address@npm:^10.2.0":
+  version: 10.7.7
+  resolution: "ip-address@npm:10.7.7"
+  checksum: 10c0/e5a26726370aeea07c096fd996ad27cf34e73854e866c0ef06239af4b00d418e44b1608cbc5cd1101e247ffbd2c0c3fb03cc103a162c79a5d43769c0e9d0921c
   languageName: node
   linkType: hard
 
@@ -1335,7 +1426,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:^4.6.7":
+"zod@npm:^4.2.0, zod@npm:^4.6.7":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b

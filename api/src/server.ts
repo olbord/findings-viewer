@@ -8,6 +8,7 @@ const pool = createPool(config);
 const app = buildApp({
   services: createServices(pool),
   logger: { level: config.API_LOG_LEVEL },
+  mcp: { allowedOrigins: config.MCP_ALLOWED_ORIGINS, rateLimitPerMinute: config.MCP_RATE_LIMIT_PER_MINUTE },
 });
 
 app.addHook('onClose', () => pool.end());

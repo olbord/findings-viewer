@@ -18,9 +18,9 @@ services:
       retries: 10
 
   # One-shot: loads api/seed_data.json into the DB on every `up` (idempotent),
-  # then exits. Report: `docker compose logs seed`
+  # then exits. Report: `docker compose logs seed` (or `podman compose logs seed`)
   seed:
-    image: postgres:17-alpine
+    image: docker.io/library/postgres:17-alpine
     restart: "no"
     entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-v", "json_path=/seed/seed_data.json", "-f", "/seed/import_findings.sql"]
     environment:
@@ -30,8 +30,8 @@ services:
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - ./db/import_findings.sql:/seed/import_findings.sql:ro
-      - ./api/seed_data.json:/seed/seed_data.json:ro
+      - ./db/import_findings.sql:/seed/import_findings.sql:ro,z
+      - ./api/seed_data.json:/seed/seed_data.json:ro,z
     depends_on:
       db:
         condition: service_healthy

@@ -8,9 +8,15 @@ import {
   type FindingSort,
   type SearchFindingsQuery,
 } from '../schemas/finding.js';
-import type { NoteKey, NoteParameterKey, NoteParameterValues, RenderedNote } from '../schemas/note.js';
+import type {
+  LocaleCode,
+  NoteKey,
+  NoteParameterKey,
+  NoteParameterValues,
+  RenderedNote,
+} from '../schemas/note.js';
 import type { Queryable } from './db.js';
-import { ValidationError } from './errors.js';
+import { NotFoundError, ValidationError } from './errors.js';
 import {
   loadNoteTemplateDefinitions,
   renderNote,
@@ -64,7 +70,80 @@ const FINDING_FROM = `
            JOIN entity_type et           ON et.entity_type_id = e.entity_type_id
            LEFT JOIN reliability_type rt ON rt.reliability_type_id = f.reliability_type_id`;
 
-const HAS_NOTES = 'EXISTS (SELECT 1 FROM finding_note fn WHERE fn.finding_id = f.finding_id)';
+/** Columns (on FINDING_FROM) for a FindingRow */
+const FINDING_COLUMNS = `
+                f.finding_id          AS "findingId",
+                f.finding_code        AS "findingCode",
+                f.case_id             AS "caseId",
+                c.case_code           AS "caseCode",
+                e.entity_id           AS "entityId",
+                e.entity_name         AS "entityName",
+                et.entity_type_name   AS "entityTypeName",
+                rt.reliability_code   AS "reliabilityCode",
+                rt.reliability_name   AS "reliabilityName",
+                f.source_url          AS "sourceUrl",
+                f.observed_at         AS "observedAt",
+                f.created_at          AS "createdAt"`;
+
+/** Loads the notes of `findings`, renders/validates each in `locale` and shapes the API result */
+async function withRenderedNotes(
+  db: Queryable,
+  findings: FindingRow[],
+  defs: NoteTemplateDefinitions,
+  locale: LocaleCode,
+): Promise<FindingSearchResult[]> {
+  if (findings.length === 0) return [];
+
+  const { rows: noteRows } = await db.query<NoteRow>(
+    `SELECT fn.finding_id      AS "findingId",
+            fn.finding_note_id AS "findingNoteId",
+            nt.note_key        AS "noteKey",
+            np.parameter_key   AS "parameterKey",
+            npv.value_code     AS "valueCode"
+       FROM finding_note fn
+       JOIN note_template nt                ON nt.note_template_id = fn.note_template_id
+       LEFT JOIN finding_note_parameter fnp ON fnp.finding_note_id = fn.finding_note_id
+       LEFT JOIN note_parameter np          ON np.note_parameter_id = fnp.note_parameter_id
+       LEFT JOIN note_parameter_value npv   ON npv.note_parameter_value_id = fnp.note_parameter_value_id
+      WHERE fn.finding_id = ANY($1::bigint[])
+      ORDER BY fn.finding_note_id, np.note_parameter_id`,
+    [findings.map((f) => f.findingId)],
+  );
+
+  // Group parameter rows into notes, then render/validate each note
+  const notes = new Map<number, { findingId: number; noteKey: NoteKey; parameters: NoteParameterValues }>();
+  for (const row of noteRows) {
+    let note = notes.get(row.findingNoteId);
+    if (!note) {
+      note = { findingId: row.findingId, noteKey: row.noteKey, parameters: {} };
+      notes.set(row.findingNoteId, note);
+    }
+    if (row.parameterKey !== null && row.valueCode !== null) note.parameters[row.parameterKey] = row.valueCode;
+  }
+  const notesByFinding = new Map<number, RenderedNote[]>();
+  for (const [findingNoteId, n] of notes) {
+    const rendered = renderNote(findingNoteId, n.noteKey, n.parameters, defs.get(n.noteKey), locale);
+    notesByFinding.set(n.findingId, [...(notesByFinding.get(n.findingId) ?? []), rendered]);
+  }
+
+  return findings.map((f) => ({
+    findingId: f.findingId,
+    findingCode: f.findingCode,
+    caseId: f.caseId,
+    caseCode: f.caseCode,
+    entity: { entityId: f.entityId, entityName: f.entityName, entityTypeName: f.entityTypeName },
+    reliability:
+      f.reliabilityCode !== null && f.reliabilityName !== null
+        ? { reliabilityCode: f.reliabilityCode, reliabilityName: f.reliabilityName }
+        : null,
+    sourceUrl: f.sourceUrl,
+    observedAt: f.observedAt,
+    createdAt: f.createdAt,
+    notes: notesByFinding.get(f.findingId) ?? [],
+  }));
+}
+
+const HAS_NOTES ='EXISTS (SELECT 1 FROM finding_note fn WHERE fn.finding_id = f.finding_id)';
 
 /** Filters that are also OR-facets; a facet's counts ignore its own filter */
 type FacetFilter = 'caseId' | 'caseStatus' | 'entityType' | 'reliabilityType' | 'noteTemplate' | 'hasNotes';
@@ -151,6 +230,19 @@ const SORT_EXPRESSIONS: Record<FindingSort, string> = {
 };
 
 export function createFindingService(db: Queryable) {
+  /** `condition` must reference the single bound value as $1 */
+  async function getOne(condition: string, value: unknown, notFound: string, locale: LocaleCode) {
+    const { rows } = await db.query<FindingRow>(
+      `SELECT ${FINDING_COLUMNS}
+        ${FINDING_FROM}
+        WHERE ${condition}`,
+      [value],
+    );
+    if (rows.length === 0) throw new NotFoundError(notFound);
+    const [finding] = await withRenderedNotes(db, rows, await loadNoteTemplateDefinitions(db, locale), locale);
+    return finding!;
+  }
+
   return {
     async search(q: SearchFindingsQuery): Promise<FindingSearchResult[]> {
       const defs = await loadNoteTemplateDefinitions(db, q.locale);
@@ -162,74 +254,26 @@ export function createFindingService(db: Queryable) {
       const dir = q.order === 'asc' ? 'ASC' : 'DESC';
       const orderBy = `${SORT_EXPRESSIONS[q.sort]} ${dir} NULLS LAST, f.finding_id ${dir}`;
 
-      const { rows: findings } = await db.query<FindingRow>(
-        `SELECT f.finding_id          AS "findingId",
-                f.finding_code        AS "findingCode",
-                f.case_id             AS "caseId",
-                c.case_code           AS "caseCode",
-                e.entity_id           AS "entityId",
-                e.entity_name         AS "entityName",
-                et.entity_type_name   AS "entityTypeName",
-                rt.reliability_code   AS "reliabilityCode",
-                rt.reliability_name   AS "reliabilityName",
-                f.source_url          AS "sourceUrl",
-                f.observed_at         AS "observedAt",
-                f.created_at          AS "createdAt"
+      const { rows } = await db.query<FindingRow>(
+        `SELECT ${FINDING_COLUMNS}
           ${FINDING_FROM}
           ${whereClause(where)}
           ORDER BY ${orderBy}
           LIMIT ${params.bind(q.limit)} OFFSET ${params.bind(q.offset)}`,
         params.values,
       );
-      if (findings.length === 0) return [];
+      return withRenderedNotes(db, rows, defs, q.locale);
+    },
 
-      const { rows: noteRows } = await db.query<NoteRow>(
-        `SELECT fn.finding_id      AS "findingId",
-                fn.finding_note_id AS "findingNoteId",
-                nt.note_key        AS "noteKey",
-                np.parameter_key   AS "parameterKey",
-                npv.value_code     AS "valueCode"
-           FROM finding_note fn
-           JOIN note_template nt                ON nt.note_template_id = fn.note_template_id
-           LEFT JOIN finding_note_parameter fnp ON fnp.finding_note_id = fn.finding_note_id
-           LEFT JOIN note_parameter np          ON np.note_parameter_id = fnp.note_parameter_id
-           LEFT JOIN note_parameter_value npv   ON npv.note_parameter_value_id = fnp.note_parameter_value_id
-          WHERE fn.finding_id = ANY($1::bigint[])
-          ORDER BY fn.finding_note_id, np.note_parameter_id`,
-        [findings.map((f) => f.findingId)],
-      );
+    /** One finding by its id, with notes rendered in `locale` */
+    async getById(findingId: number, locale: LocaleCode): Promise<FindingSearchResult> {
+      return getOne('f.finding_id = $1', findingId, `Finding ${findingId} not found`, locale);
+    },
 
-      // Group parameter rows into notes, then render/validate each note
-      const notes = new Map<number, { findingId: number; noteKey: NoteKey; parameters: NoteParameterValues }>();
-      for (const row of noteRows) {
-        let note = notes.get(row.findingNoteId);
-        if (!note) {
-          note = { findingId: row.findingId, noteKey: row.noteKey, parameters: {} };
-          notes.set(row.findingNoteId, note);
-        }
-        if (row.parameterKey !== null && row.valueCode !== null) note.parameters[row.parameterKey] = row.valueCode;
-      }
-      const notesByFinding = new Map<number, RenderedNote[]>();
-      for (const [findingNoteId, n] of notes) {
-        const rendered = renderNote(findingNoteId, n.noteKey, n.parameters, defs.get(n.noteKey), q.locale);
-        notesByFinding.set(n.findingId, [...(notesByFinding.get(n.findingId) ?? []), rendered]);
-      }
-
-      return findings.map((f) => ({
-        findingId: f.findingId,
-        findingCode: f.findingCode,
-        caseId: f.caseId,
-        caseCode: f.caseCode,
-        entity: { entityId: f.entityId, entityName: f.entityName, entityTypeName: f.entityTypeName },
-        reliability:
-          f.reliabilityCode !== null && f.reliabilityName !== null
-            ? { reliabilityCode: f.reliabilityCode, reliabilityName: f.reliabilityName }
-            : null,
-        sourceUrl: f.sourceUrl,
-        observedAt: f.observedAt,
-        createdAt: f.createdAt,
-        notes: notesByFinding.get(f.findingId) ?? [],
-      }));
+    /** One finding by its code (e.g. "F-10327", case-insensitive), with notes rendered in `locale` */
+    async getByCode(findingCode: string, locale: LocaleCode): Promise<FindingSearchResult> {
+      const code = findingCode.trim().toUpperCase();
+      return getOne('f.finding_code = $1', code, `Finding ${code} not found`, locale);
     },
 
     async facets(q: FindingFilters): Promise<FindingFacets> {

@@ -1,5 +1,5 @@
 # Static files, no build step. Runs as the unprivileged nginx user.
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine
 
 # Expose Docker's DNS server to the config template as ${NGINX_LOCAL_RESOLVERS}
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1

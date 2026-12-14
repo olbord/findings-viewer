@@ -8,6 +8,7 @@ import {
 import { caseRoutes } from './routes/cases.js';
 import { findingRoutes } from './routes/findings.js';
 import { healthRoutes } from './routes/health.js';
+import { mcpRoutes, type McpRouteOptions } from './routes/mcp.js';
 import { lookupRoutes } from './routes/lookups.js';
 import { noteTemplateRoutes } from './routes/noteTemplates.js';
 import { NotFoundError, ValidationError, type Services } from './services/index.js';
@@ -21,9 +22,10 @@ declare module 'fastify' {
 export interface BuildAppOptions {
   services: Services;
   logger?: FastifyServerOptions['logger'];
+  mcp?: Partial<McpRouteOptions>;
 }
 
-export function buildApp({ services, logger = true }: BuildAppOptions) {
+export function buildApp({ services, logger = true, mcp = {} }: BuildAppOptions) {
   const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);
@@ -60,6 +62,7 @@ export function buildApp({ services, logger = true }: BuildAppOptions) {
   app.register(caseRoutes);
   app.register(findingRoutes);
   app.register(noteTemplateRoutes);
+  app.register(mcpRoutes, { allowedOrigins: [], rateLimitPerMinute: 120, ...mcp });
 
   return app;
 }

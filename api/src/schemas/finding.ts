@@ -140,6 +140,10 @@ export const searchFindingsQuerySchema = z
   .refine(observedWindowIsOrdered, observedWindowError);
 export type SearchFindingsQuery = z.infer<typeof searchFindingsQuerySchema>;
 
+export const findingIdParamsSchema = z.object({
+  findingId: z.coerce.number().int().positive(),
+});
+
 // ---------------------------------------------------------------------------
 // Facets
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM docker.io/library/node:22-alpine AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
 WORKDIR /app

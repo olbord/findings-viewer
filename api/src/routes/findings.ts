@@ -3,9 +3,11 @@ import { z } from 'zod';
 import {
   findingFacetsSchema,
   findingFiltersQuerySchema,
+  findingIdParamsSchema,
   findingSearchResultSchema,
   searchFindingsQuerySchema,
 } from '../schemas/finding.js';
+import { localeQuerySchema } from '../schemas/note.js';
 
 export const findingRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
@@ -18,5 +20,17 @@ export const findingRoutes: FastifyPluginAsyncZod = async (app) => {
     '/findings',
     { schema: { querystring: searchFindingsQuerySchema, response: { 200: z.array(findingSearchResultSchema) } } },
     (req) => app.services.findings.search(req.query),
+  );
+
+  app.get(
+    '/findings/:findingId',
+    {
+      schema: {
+        params: findingIdParamsSchema,
+        querystring: localeQuerySchema,
+        response: { 200: findingSearchResultSchema },
+      },
+    },
+    (req) => app.services.findings.getById(req.params.findingId, req.query.locale),
   );
 };
