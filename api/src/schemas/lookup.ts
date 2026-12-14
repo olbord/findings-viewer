@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { entityTypeNameSchema } from './entity.js';
 
 export const entityTypeSchema = z.object({
   entityTypeId: z.number().int(),
-  entityTypeName: z.string(),
+  entityTypeName: entityTypeNameSchema,
 });
 export type EntityType = z.infer<typeof entityTypeSchema>;
 
