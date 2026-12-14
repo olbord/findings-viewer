@@ -1,7 +1,9 @@
 import { createCaseService } from './cases.js';
 import type { Queryable } from './db.js';
+import { createFindingService } from './findings.js';
 import { createHealthService } from './health.js';
 import { createLookupService } from './lookups.js';
+import { createNoteTemplateService } from './notes.js';
 
 /**
  * Shared service layer. Framework-agnostic: usable from HTTP routes,
@@ -11,8 +13,10 @@ import { createLookupService } from './lookups.js';
 export function createServices(db: Queryable) {
   return {
     cases: createCaseService(db),
+    findings: createFindingService(db),
     health: createHealthService(db),
     lookups: createLookupService(db),
+    noteTemplates: createNoteTemplateService(db),
   };
 }
 

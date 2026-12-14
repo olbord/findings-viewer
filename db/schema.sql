@@ -53,7 +53,8 @@ CREATE TABLE finding (
     finding_code        varchar(32) NOT NULL,
     case_id             bigint NOT NULL,
     entity_id           bigint NOT NULL,
-    reliability_type_id smallint NOT NULL,
+    -- NULL = not set; set to 'low' by trg_finding_note_low_confidence
+    reliability_type_id smallint,
     source_url          varchar(2048) NOT NULL,
     observed_at         timestamptz NOT NULL,
     created_at         timestamptz NOT NULL DEFAULT now(),
@@ -199,7 +200,7 @@ CREATE TABLE finding_note (
 -- The composite FKs guarantee that the parameter is declared by the note's
 -- template and that the value is an allowed value of that parameter.
 -- Presence of required parameters (is_required) is NOT enforced by the schema;
--- whatever writes finding notes must check it.
+-- the API validates every note on read and flags incomplete ones.
 CREATE TABLE finding_note_parameter (
     finding_note_id         bigint NOT NULL,
     note_template_id        smallint NOT NULL,
@@ -227,3 +228,45 @@ CREATE INDEX idx_note_parameter_value_entity_type_id ON note_parameter_value (en
 CREATE INDEX idx_note_template_parameter_parameter_id ON note_template_parameter (note_parameter_id);
 CREATE INDEX idx_finding_note_template_id ON finding_note (note_template_id);
 CREATE INDEX idx_finding_note_parameter_value ON finding_note_parameter (note_parameter_id, note_parameter_value_id);
+
+-- ---------------------------------------------------------------------------
+-- Reliability derived from notes
+-- A low_confidence note ("Allikas on ebakindel") sets the finding's
+-- reliability to 'low'. Removing that note (or moving it to another
+-- template/finding) resets a 'low' reliability back to NULL (not set).
+-- ---------------------------------------------------------------------------
+CREATE FUNCTION trg_finding_note_low_confidence() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_low_template_id    smallint;
+    v_low_reliability_id smallint;
+BEGIN
+    SELECT note_template_id INTO v_low_template_id
+      FROM note_template WHERE note_key = 'low_confidence';
+    SELECT reliability_type_id INTO v_low_reliability_id
+      FROM reliability_type WHERE reliability_code = 'low';
+
+    IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.note_template_id = v_low_template_id THEN
+        UPDATE finding
+           SET reliability_type_id = NULL
+         WHERE finding_id = OLD.finding_id
+           AND reliability_type_id = v_low_reliability_id;
+    END IF;
+
+    IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.note_template_id = v_low_template_id THEN
+        IF v_low_reliability_id IS NULL THEN
+            RAISE EXCEPTION 'reliability_type ''low'' is missing, cannot apply low_confidence note';
+        END IF;
+        UPDATE finding
+           SET reliability_type_id = v_low_reliability_id
+         WHERE finding_id = NEW.finding_id;
+    END IF;
+
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER trg_finding_note_low_confidence
+    AFTER INSERT OR DELETE OR UPDATE OF finding_id, note_template_id ON finding_note
+    FOR EACH ROW
+    EXECUTE FUNCTION trg_finding_note_low_confidence();

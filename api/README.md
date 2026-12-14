@@ -28,3 +28,24 @@ In compose, `POSTGRES_HOST`/`POSTGRES_PORT` are overridden to `db:5432`.
 ## Endpoints
 
 `GET /health`, `GET /entity-types`, `GET /reliability-types`, `GET /cases?status=&limit=&offset=`, `GET /cases/:caseId`
+
+`GET /note-templates?locale=en|et`: note templates with their text (placeholders like `{entity}` left in)
+
+`GET /note-templates/:noteKey/parameters`: parameters a template takes, whether each is required, and every allowed value
+
+`GET /findings`: search findings. List filters can be repeated (`?entityType=ip&entityType=domain`).
+
+| Param | Match |
+| --- | --- |
+| `caseId` | exact |
+| `noteTemplate` | any of the given note keys |
+| `noteParameter` | `<parameter>:<value>`, e.g. `entity:domain`; all given must match, on notes of the chosen templates if any. Checked against the template definitions (400 if a template doesn't take the parameter or the value isn't allowed) |
+| `reliabilityType` | any of the given reliability codes; `none` = reliability not set |
+| `entityType` | any of the given entity types |
+| `entityId` | exact |
+| `entityName`, `sourceUrl` | case-insensitive substring |
+| `observedFrom`, `observedTo` | inclusive ISO 8601 date-time window |
+| `locale` | language notes are rendered in (default `en`) |
+| `limit`, `offset` | paging (default 50, max 100) |
+
+Each finding's notes are rendered in `locale` and validated against their template on read: a note that is missing a required parameter (or otherwise can't be rendered) comes back with `isValid: false`, `text: null` and the reasons in `issues`.

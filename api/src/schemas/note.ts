@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { entityTypeNameSchema } from './entity.js';
 
 // Structured notes, see docs/data_model_patterns.md.
 // The enums below mirror the seed rows in db/seed_data.sql.
@@ -66,3 +67,52 @@ export const noteTemplateParameterSchema = z.object({
   isRequired: z.boolean(),
 });
 export type NoteTemplateParameter = z.infer<typeof noteTemplateParameterSchema>;
+
+// ---------------------------------------------------------------------------
+// API shapes
+// ---------------------------------------------------------------------------
+
+export const localeQuerySchema = z.object({
+  locale: localeCodeSchema.default('en'),
+});
+
+export const noteKeyParamsSchema = z.object({
+  noteKey: noteKeySchema,
+});
+
+export const noteTemplateSummarySchema = z.object({
+  noteKey: noteKeySchema,
+  /** Template text in the requested locale, with {parameter_key} placeholders */
+  text: z.string().nullable(),
+});
+export type NoteTemplateSummary = z.infer<typeof noteTemplateSummarySchema>;
+
+export const noteParameterOptionSchema = z.object({
+  valueCode: z.string(),
+  /** Set only for values of the entity parameter */
+  entityTypeName: entityTypeNameSchema.nullable(),
+});
+export type NoteParameterOption = z.infer<typeof noteParameterOptionSchema>;
+
+/** A parameter a template takes, with every value it allows */
+export const noteParameterDefinitionSchema = z.object({
+  parameterKey: noteParameterKeySchema,
+  isRequired: z.boolean(),
+  values: z.array(noteParameterOptionSchema),
+});
+export type NoteParameterDefinition = z.infer<typeof noteParameterDefinitionSchema>;
+
+export const noteParameterValuesSchema = z.partialRecord(noteParameterKeySchema, z.string());
+export type NoteParameterValues = z.infer<typeof noteParameterValuesSchema>;
+
+/** A finding note rendered in one locale and validated against its template */
+export const renderedNoteSchema = z.object({
+  findingNoteId: z.number().int(),
+  noteKey: noteKeySchema,
+  /** Rendered text; null when the note is invalid */
+  text: z.string().nullable(),
+  parameters: noteParameterValuesSchema,
+  isValid: z.boolean(),
+  issues: z.array(z.string()),
+});
+export type RenderedNote = z.infer<typeof renderedNoteSchema>;

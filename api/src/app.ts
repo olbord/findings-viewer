@@ -6,9 +6,11 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { caseRoutes } from './routes/cases.js';
+import { findingRoutes } from './routes/findings.js';
 import { healthRoutes } from './routes/health.js';
 import { lookupRoutes } from './routes/lookups.js';
-import { NotFoundError, type Services } from './services/index.js';
+import { noteTemplateRoutes } from './routes/noteTemplates.js';
+import { NotFoundError, ValidationError, type Services } from './services/index.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -37,6 +39,9 @@ export function buildApp({ services, logger = true }: BuildAppOptions) {
         details: err.validation,
       });
     }
+    if (err instanceof ValidationError) {
+      return reply.code(400).send({ error: 'Bad Request', message: err.message, details: err.details });
+    }
     if (err instanceof NotFoundError) {
       return reply.code(404).send({ error: 'Not Found', message: err.message });
     }
@@ -53,6 +58,8 @@ export function buildApp({ services, logger = true }: BuildAppOptions) {
   app.register(healthRoutes);
   app.register(lookupRoutes);
   app.register(caseRoutes);
+  app.register(findingRoutes);
+  app.register(noteTemplateRoutes);
 
   return app;
 }
