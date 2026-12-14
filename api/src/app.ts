@@ -1,0 +1,58 @@
+import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify';
+import {
+  hasZodFastifySchemaValidationErrors,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { caseRoutes } from './routes/cases.js';
+import { healthRoutes } from './routes/health.js';
+import { lookupRoutes } from './routes/lookups.js';
+import { NotFoundError, type Services } from './services/index.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    services: Services;
+  }
+}
+
+export interface BuildAppOptions {
+  services: Services;
+  logger?: FastifyServerOptions['logger'];
+}
+
+export function buildApp({ services, logger = true }: BuildAppOptions) {
+  const app = Fastify({ logger }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.decorate('services', services);
+
+  app.setErrorHandler((err: FastifyError, req, reply) => {
+    if (hasZodFastifySchemaValidationErrors(err)) {
+      return reply.code(400).send({
+        error: 'Bad Request',
+        message: 'Request validation failed',
+        details: err.validation,
+      });
+    }
+    if (err instanceof NotFoundError) {
+      return reply.code(404).send({ error: 'Not Found', message: err.message });
+    }
+
+    // Other Fastify errors (malformed JSON, 404 route, etc.) carry their own 4xx code
+    if (err.statusCode && err.statusCode < 500) {
+      return reply.code(err.statusCode).send({ error: err.name, message: err.message });
+    }
+
+    req.log.error(err);
+    return reply.code(500).send({ error: 'Internal Server Error', message: 'Something went wrong' });
+  });
+
+  app.register(healthRoutes);
+  app.register(lookupRoutes);
+  app.register(caseRoutes);
+
+  return app;
+}
