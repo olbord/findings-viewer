@@ -40,7 +40,6 @@ Table finding {
   reliability_type_id smallint [not null, ref: > reliability_type.reliability_type_id]
   source_url varchar(2048) [not null]
   observed_at timestamptz [not null]
-  notes text
   created_at timestamptz [not null, default: `now()`]
 
   indexes {
@@ -49,4 +48,92 @@ Table finding {
     reliability_type_id [name: "idx_finding_reliability_type_id"]
     observed_at [name: "idx_finding_observed_at"]
   }
+
+  Note: "Free-text notes were replaced by structured notes (finding_note), see docs/data_model_patterns.md"
 }
+
+// ---------------------------------------------------------------------------
+// Structured notes
+// Free text notes are replaced by a closed set of note templates with typed,
+// enumerated parameters. Only known keys and values can be stored, so no
+// user-supplied markup or instructions ever reach the database.
+// ---------------------------------------------------------------------------
+
+Table locale {
+  locale_code varchar(8) [pk, note: "BCP 47 tag, e.g. en, et"]
+  locale_name varchar(64) [not null]
+}
+
+Table note_template {
+  note_template_id smallint [pk, increment]
+  note_key varchar(64) [unique, not null, note: "Stable programmatic key, e.g. low_confidence, c2_range, beaconing"]
+}
+
+Table note_template_text {
+  note_template_id smallint [not null, ref: > note_template.note_template_id]
+  locale_code varchar(8) [not null, ref: > locale.locale_code]
+  template_text varchar(512) [not null, note: "Rendered text, may contain {parameter_key} placeholders, e.g. '{entity} resolved to known C2 range.'"]
+
+  indexes {
+    (note_template_id, locale_code) [pk]
+  }
+}
+
+Table note_parameter {
+  note_parameter_id smallint [pk, increment]
+  parameter_key varchar(32) [unique, not null, note: "entity, interval, lead_time, count, source_count"]
+}
+
+Table note_parameter_value {
+  note_parameter_value_id smallint [pk, increment]
+  note_parameter_id smallint [not null, ref: > note_parameter.note_parameter_id]
+  value_code varchar(32) [not null, note: "Allowed value, e.g. 300s, 3 days, twice, single, ip, domain"]
+  entity_type_id smallint [ref: > entity_type.entity_type_id, note: "Set only for values of the entity parameter, links the value to its entity type"]
+
+  indexes {
+    (note_parameter_id, value_code) [unique, name: "uq_note_parameter_value_code"]
+    (note_parameter_id, note_parameter_value_id) [unique, name: "uq_note_parameter_value_pair", note: "Target of the composite FK from finding_note_parameter"]
+  }
+}
+
+Table note_template_parameter {
+  note_template_id smallint [not null, ref: > note_template.note_template_id]
+  note_parameter_id smallint [not null, ref: > note_parameter.note_parameter_id]
+  is_required boolean [not null, default: true, note: "false when the parameter may be absent (e.g. source_count: single or none)"]
+
+  indexes {
+    (note_template_id, note_parameter_id) [pk]
+  }
+}
+
+Table finding_note {
+  finding_note_id bigint [pk, increment]
+  finding_id bigint [not null, ref: > finding.finding_id]
+  note_template_id smallint [not null, ref: > note_template.note_template_id]
+
+  indexes {
+    (finding_id, note_template_id) [unique, name: "uq_finding_note_template"]
+    (finding_note_id, note_template_id) [unique, name: "uq_finding_note_pair", note: "Target of the composite FK from finding_note_parameter"]
+  }
+
+  Note: "A finding without notes simply has no rows here (covers both null and missing notes)"
+}
+
+Table finding_note_parameter {
+  finding_note_id bigint [not null]
+  note_template_id smallint [not null]
+  note_parameter_id smallint [not null]
+  note_parameter_value_id smallint [not null]
+
+  indexes {
+    (finding_note_id, note_parameter_id) [pk]
+  }
+
+  Note: "Composite FKs guarantee the parameter belongs to the note's template and the value belongs to the parameter"
+}
+
+// Parameter must be declared for the note's template
+Ref: finding_note_parameter.(finding_note_id, note_template_id) > finding_note.(finding_note_id, note_template_id)
+Ref: finding_note_parameter.(note_template_id, note_parameter_id) > note_template_parameter.(note_template_id, note_parameter_id)
+// Value must be an allowed value of that parameter
+Ref: finding_note_parameter.(note_parameter_id, note_parameter_value_id) > note_parameter_value.(note_parameter_id, note_parameter_value_id)
