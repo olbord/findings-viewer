@@ -1,4 +1,17 @@
 this is an app for a job listing at Keskkriminaalpolitsei küberkuritegude büroo
+## architectural decisions
+### frontend
+since sample datapoints had XSS, and the frontend didn't need to be pretty, I chose to go with plain JS to avoid weakened Content Security Policy issues and DOM-based directive injection
+### backend
+for the backend I chose Fastify + Zod and made typed DB interfaces with TypeScript. I made a shared layer that can be reused by the UI and the MCP server.
+### DB
+I chose a relational DB technology for complicated multi-parameter queries. postgres was a natural choice
+### DevOps
+all config comes from the .env file, all services up from `docker compose up` - makes setup and config changes easy
+### data model
+this was by far the most complex part of this task. to ensure advanced search filters, I sketched out the data model in DBML first, and only then wrote the schema SQL. I had to change the data model once I realized the "notes" attribute has patterns. the task wording also gave a hint that the same notes in different languages should be related - that is what I did in the final data model. something I added from myself is the reliability entity: a DB trigger sets all findings with note "Low reliability" to low. otherwise reliability is not set - reliability setting could be a future app feature, for which I left room.
+### MCP
+
 
 ## task and data ambiguities and shortcomings
 ### XSS

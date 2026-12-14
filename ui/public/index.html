@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Findings lookup</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Findings lookup</h1>
+    <form id="search-form" class="search" role="search">
+      <label for="q" class="visually-hidden">Search findings</label>
+      <input id="q" type="search" maxlength="255" autocomplete="off" spellcheck="false"
+             placeholder="Search entity, finding code, case, source URL…  ( / )">
+    </form>
+    <label class="locale">
+      Notes in
+      <select id="locale"></select>
+    </label>
+  </header>
+
+  <noscript><p class="banner banner-error">This app needs JavaScript enabled.</p></noscript>
+
+  <div class="layout">
+    <aside id="filters" class="filters" aria-label="Filters">
+      <div class="filters-head">
+        <h2>Filters</h2>
+        <button type="button" id="clear-filters" class="link-button">Clear all</button>
+      </div>
+
+      <details open>
+        <summary>Observed</summary>
+        <div class="date-range">
+          <label>From <input id="observed-from" type="date"></label>
+          <label>To <input id="observed-to" type="date"></label>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Entity type</summary>
+        <div id="opts-entityType" class="options"></div>
+      </details>
+
+      <details open>
+        <summary>Reliability</summary>
+        <div id="opts-reliabilityType" class="options"></div>
+      </details>
+
+      <details open>
+        <summary>Case status</summary>
+        <div id="opts-caseStatus" class="options"></div>
+      </details>
+
+      <details open>
+        <summary>Case</summary>
+        <input id="case-search" type="search" class="option-search" placeholder="Filter cases…" aria-label="Filter the case list">
+        <div id="opts-caseId" class="options options-scroll"></div>
+      </details>
+
+      <details open>
+        <summary>Notes</summary>
+        <div id="opts-hasNotes" class="options" role="radiogroup" aria-label="Has notes"></div>
+        <h3 class="options-heading">Note</h3>
+        <div id="opts-noteTemplate" class="options"></div>
+        <div id="opts-noteParameter"></div>
+      </details>
+
+      <details>
+        <summary>Text match</summary>
+        <label class="field">Entity name contains
+          <input id="entity-name" type="search" maxlength="255" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field">Source URL contains
+          <input id="source-url" type="search" maxlength="2048" autocomplete="off" spellcheck="false">
+        </label>
+      </details>
+    </aside>
+
+    <main id="results" class="results">
+      <div id="error" class="banner banner-error" role="alert" hidden></div>
+
+      <div id="chips" class="chips" aria-label="Active filters"></div>
+
+      <div class="results-head">
+        <p id="summary" aria-live="polite">Loading…</p>
+        <label>Per page
+          <select id="page-size"></select>
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th scope="col" data-sort="observedAt"><button type="button">Observed</button></th>
+              <th scope="col" data-sort="findingCode"><button type="button">Finding</button></th>
+              <th scope="col" data-sort="caseCode"><button type="button">Case</button></th>
+              <th scope="col" data-sort="entityName"><button type="button">Entity</button></th>
+              <th scope="col" data-sort="reliability"><button type="button">Reliability</button></th>
+              <th scope="col">Notes</th>
+              <th scope="col">Source</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div id="empty" class="empty" hidden>
+        <p>No findings match these filters.</p>
+        <button type="button" id="empty-clear" class="link-button">Clear all filters</button>
+      </div>
+
+      <nav id="pager" class="pager" aria-label="Pages">
+        <button type="button" id="prev">← Previous</button>
+        <span id="page-info"></span>
+        <button type="button" id="next">Next →</button>
+      </nav>
+    </main>
+  </div>
+</body>
+</html>

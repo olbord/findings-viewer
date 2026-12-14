@@ -1,4 +1,5 @@
 import type { EntityType, ReliabilityType } from '../schemas/lookup.js';
+import type { Locale } from '../schemas/note.js';
 import type { Queryable } from './db.js';
 
 export function createLookupService(db: Queryable) {
@@ -9,6 +10,16 @@ export function createLookupService(db: Queryable) {
                 entity_type_name AS "entityTypeName"
            FROM entity_type
           ORDER BY entity_type_id`,
+      );
+      return rows;
+    },
+
+    async listLocales(): Promise<Locale[]> {
+      const { rows } = await db.query<Locale>(
+        `SELECT locale_code AS "localeCode",
+                locale_name AS "localeName"
+           FROM locale
+          ORDER BY locale_code`,
       );
       return rows;
     },

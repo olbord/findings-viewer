@@ -155,7 +155,7 @@ export function createNoteTemplateService(db: Queryable) {
   return {
     async list(locale: LocaleCode): Promise<NoteTemplateSummary[]> {
       const defs = await loadNoteTemplateDefinitions(db, locale);
-      return [...defs.values()].map(({ noteKey, text }) => ({ noteKey, text }));
+      return [...defs.values()].map(({ noteKey, text, parameters }) => ({ noteKey, text, parameters }));
     },
 
     /** Every parameter the template takes, with its allowed values; [] if it takes none. */

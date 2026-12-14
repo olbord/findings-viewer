@@ -80,13 +80,6 @@ export const noteKeyParamsSchema = z.object({
   noteKey: noteKeySchema,
 });
 
-export const noteTemplateSummarySchema = z.object({
-  noteKey: noteKeySchema,
-  /** Template text in the requested locale, with {parameter_key} placeholders */
-  text: z.string().nullable(),
-});
-export type NoteTemplateSummary = z.infer<typeof noteTemplateSummarySchema>;
-
 export const noteParameterOptionSchema = z.object({
   valueCode: z.string(),
   /** Set only for values of the entity parameter */
@@ -101,6 +94,15 @@ export const noteParameterDefinitionSchema = z.object({
   values: z.array(noteParameterOptionSchema),
 });
 export type NoteParameterDefinition = z.infer<typeof noteParameterDefinitionSchema>;
+
+export const noteTemplateSummarySchema = z.object({
+  noteKey: noteKeySchema,
+  /** Template text in the requested locale, with {parameter_key} placeholders */
+  text: z.string().nullable(),
+  /** Same as GET /note-templates/:noteKey/parameters */
+  parameters: z.array(noteParameterDefinitionSchema),
+});
+export type NoteTemplateSummary = z.infer<typeof noteTemplateSummarySchema>;
 
 export const noteParameterValuesSchema = z.partialRecord(noteParameterKeySchema, z.string());
 export type NoteParameterValues = z.infer<typeof noteParameterValuesSchema>;
